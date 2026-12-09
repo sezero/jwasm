@@ -165,6 +165,7 @@ static void SetModel( void )
 #endif
         /* v2.11: define symbol FLAT - after default offset size has been set! */
         DefineFlatGroup();
+        ModuleInfo.defFlat = 1; /* v2.22 */
     } else
         ModuleInfo.offsettype = OT_GROUP;
 

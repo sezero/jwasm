@@ -376,6 +376,10 @@ static struct dsym *CreateSegment( struct dsym *seg, const char *name, bool add_
         seg->e.seginfo->Ofssize = ModuleInfo.defOfssize;
         seg->e.seginfo->alignment = 4; /* this is PARA (2^4) */
         seg->e.seginfo->combine = COMB_INVALID;
+        /* v2.22: for OPTION SEGMENT:FLAT, set segment's group */
+        if ( ModuleInfo.defFlat && seg->e.seginfo->group == NULL )
+            seg->e.seginfo->group = &ModuleInfo.g.flat_grp->sym;
+
         /* null class name, in case none is mentioned */
         //seg->e.seginfo->clsym = NULL;
         seg->next = NULL;
@@ -457,6 +461,9 @@ ret_code GrpDir( int i, struct asm_tok tokenarray[] )
             if( seg == NULL || seg->sym.state == SYM_UNDEFINED ) {
                 seg = CreateSegment( seg, name, TRUE );
                 DebugMsg1(("GrpDir(%s): segment >%s< created\n", grp->sym.name, name ));
+                /* v2.22: the group field may now contain FLAT ref, must be cleared */
+                if( seg->e.seginfo->group == &ModuleInfo.g.flat_grp->sym )
+                    seg->e.seginfo->group = NULL;
                 /* inherit the offset magnitude from the group */
                 if ( grp->e.grpinfo->seglist ) {
                     seg->e.seginfo->Ofssize = grp->sym.Ofssize;
@@ -537,7 +544,7 @@ ret_code GrpDir( int i, struct asm_tok tokenarray[] )
         }
 #ifdef DEBUG_OUT
         else
-            DebugMsg(("GrpDir(%s): assignment to group silently ignored, curr grp=%s\n", grp->sym.name, seg->e.seginfo->group->name ));
+            DebugMsg1(("GrpDir(%s): assignment to group silently ignored, curr grp=%s\n", grp->sym.name, seg->e.seginfo->group->name ));
 #endif
 
         if ( i < Token_Count ) {
@@ -1023,9 +1030,9 @@ ret_code SegmentDir( int i, struct asm_tok tokenarray[] )
         //dir->e.seginfo->seg_idx = ++ModuleInfo.g.num_segs;
 #if 0 //COFF_SUPPORT || ELF_SUPPORT /* v2.09: removed, since not Masm-compatible */
         if ( Options.output_format == OFORMAT_COFF
-#if ELF_SUPPORT
+# if ELF_SUPPORT
             || Options.output_format == OFORMAT_ELF
-#endif
+# endif
            ) {
             char *p;
             if ( p = strchr(sym->name, '$') ) {
@@ -1287,16 +1294,21 @@ ret_code SegmentDir( int i, struct asm_tok tokenarray[] )
              */
             dir->e.seginfo->group = &ModuleInfo.g.flat_grp->sym;
             break;
-        case INIT_OFSSIZE:
+        case INIT_OFSSIZE: /* USE16, USE32, USE64 */
             dir->e.seginfo->Ofssize = type->value;
 #if AMD64_SUPPORT
             /* v2.17: if .model FLAT, put USE64 segments into flat group.
              * be aware that the "flat" attribute affects fixups of non-flat items for -pe format.
              */
-            if ( type->value == USE64 && ModuleInfo.model == MODEL_FLAT ) {
+            /* v2.22: prefer to query defFlat, so this works with OPTION SEGMENT:FLAT as well */
+            //if ( type->value == USE64 && ModuleInfo.model == MODEL_FLAT ) {
+            if ( type->value == USE64 && ModuleInfo.defFlat ) {
                 dir->e.seginfo->group = &ModuleInfo.g.flat_grp->sym;
             }
 #endif
+            /* v2.22: 16-bit segments are not automatically added to the FLAT group */
+            if ( type->value < USE32 && dir->e.seginfo->group == &ModuleInfo.g.flat_grp->sym )
+                dir->e.seginfo->group = NULL;
             break;
 #if COFF_SUPPORT || ELF_SUPPORT || PE_SUPPORT
         case INIT_CHAR_INFO:

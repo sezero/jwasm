@@ -407,26 +407,43 @@ OPTFUNC( SetEpilogue )
 }
 
 /* OPTION OFFSET: GROUP | FLAT | SEGMENT
- * default is GROUP.
+ * default is GROUP; model .flat changes it to FLAT;
+ * if -Zm is set and no model is defined, default is SEGMENT;
  * determines result of OFFSET operator fixups if .model isn't set.
  */
 OPTFUNC( SetOffset )
 /******************/
 {
     int i = *pi;
+    enum offset_type newot = -1;
 
-    if ( 0 == _stricmp( tokenarray[i].string_ptr, "GROUP" ) ) {
-        ModuleInfo.offsettype = OT_GROUP;
-    } else if ( 0 == _stricmp( tokenarray[i].string_ptr, "FLAT" ) ) {
-        ModuleInfo.offsettype = OT_FLAT;
-    } else if ( 0 == _stricmp( tokenarray[i].string_ptr, "SEGMENT" ) ) {
-        ModuleInfo.offsettype = OT_SEGMENT;
+    /* v2.22: replaced all _stricmp() by checking token types */
+    switch ( tokenarray[i].token ) {
+    case T_DIRECTIVE: /* GROUP and SEGMENT are directives */
+        if ( tokenarray[i].tokval == T_GROUP )
+            newot = OT_GROUP;
+        else if ( tokenarray[i].tokval == T_SEGMENT )
+            newot = OT_SEGMENT;
+        break;
+    case T_RES_ID:
+        if ( tokenarray[i].tokval == T_FLAT ) {
+            /* v2.22: reject OFFSET:FLAT if cpu is 16-bit only */
+            if ( ( ModuleInfo.curr_cpu & P_CPU_MASK ) < P_386 )
+                return( EmitError( INSTRUCTION_OR_REGISTER_NOT_ACCEPTED_IN_CURRENT_CPU_MODE ) );
+            newot = OT_FLAT;
+            DefineFlatGroup(); /* v2.22: added, Masm-compatible */
+        }
+        break;
+    }
+
+    if ( newot != -1 ) {
+        ModuleInfo.offsettype = newot;
+        i++;
+        *pi = i;
+        return( NOT_ERROR );
     } else {
         return( EmitErr( SYNTAX_ERROR_EX, tokenarray[i].string_ptr ) );
     }
-    i++;
-    *pi = i;
-    return( NOT_ERROR );
 }
 
 /* OPTION PROC:PRIVATE | PUBLIC | EXPORT */
@@ -469,6 +486,7 @@ OPTFUNC( SetSegment )
 /*******************/
 {
     int i = *pi;
+    unsigned char isflat = 0;
     enum segofssize j = USE_EMPTY;
 
     if ( tokenarray[i].token == T_RES_ID && tokenarray[i].tokval == T_FLAT ) {
@@ -477,7 +495,14 @@ OPTFUNC( SetSegment )
             j = USE64;
         else
 #endif
+        {
+            /* v2.22: reject FLAT if cpu is 16-bit */
+            if ( ( ModuleInfo.curr_cpu & P_CPU_MASK ) < P_386 )
+                return( EmitError( INSTRUCTION_OR_REGISTER_NOT_ACCEPTED_IN_CURRENT_CPU_MODE ) );
             j = USE32;
+        }
+        DefineFlatGroup(); /* v2.22: added, Masm-compatible */
+        isflat = 1;
     } else if ( tokenarray[i].token == T_ID )
         j = IsOfsSize( tokenarray[i].string_ptr );
 
@@ -485,6 +510,7 @@ OPTFUNC( SetSegment )
         return( EmitErr( SYNTAX_ERROR_EX, tokenarray[i].string_ptr ) );
 
     ModuleInfo.defOfssize = j;
+    ModuleInfo.defFlat = isflat; /* v2.22 */
     i++;
     *pi = i;
     return( NOT_ERROR );

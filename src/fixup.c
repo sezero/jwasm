@@ -173,15 +173,25 @@ void SetFixupFrame( const struct asym *sym, char ign_grp )
         case SYM_INTERNAL:
         case SYM_EXTERNAL:
             if( sym->segment != NULL ) {
-                DebugMsg1(("SetFixupFrame(ign_grp=%u): sym=%s (INT/EXT), sym.seg=%s\n",
-                           ign_grp, sym->name, sym->segment->name ));
+                /* v2.22: experimental: OPTION OFFSET:FLAT */
+#if 1
+                if ( ModuleInfo.offsettype == OT_FLAT ) {
+                    Frame_Type = FRAME_GRP;
+                    Frame_Datum = ModuleInfo.g.flat_grp->e.grpinfo->grp_idx;
+                } else
+#endif
                 if( ign_grp == FALSE && ( grp = (struct dsym *)GetGroup( sym ) ) ) {
                     Frame_Type = FRAME_GRP;
+                    /* v2.22: fixed: ignore segment's group if offset type FLAT;
+                     *        was a problem for old VxD code; see ???.asm.
+                     */
                     Frame_Datum = grp->e.grpinfo->grp_idx;
                 } else {
                     Frame_Type = FRAME_SEG;
                     Frame_Datum = GetSegIdx( sym->segment );
                 }
+                DebugMsg1(("SetFixupFrame(ign_grp=%u): sym=%s (INT/EXT), sym.seg=%s, mi.offsettype=%u, Frame type/dat=%u/%u\n",
+                           ign_grp, sym->name, sym->segment->name, ModuleInfo.offsettype, Frame_Type, Frame_Datum ));
             }
             break;
         case SYM_SEG:

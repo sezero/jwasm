@@ -808,6 +808,7 @@ struct module_info {
     unsigned            frame_auto:1;    /* win64 only */
 #endif
     unsigned            NoSignExtend:1;  /* option nosignextend */
+    unsigned            defFlat:1;       /* v2.22: option segment:flat - default for segment definitions */
 #if ELF_SUPPORT || AMD64_SUPPORT || MZ_SUPPORT
     union {
 #if ELF_SUPPORT || AMD64_SUPPORT

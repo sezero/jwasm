@@ -7,6 +7,12 @@
    -  error 'Group/Segment offset size conflict' was emitted if memory model
       was flat and a "not yet defined" segment was added to a group; see
       vxdsmpl.asm.
+   -  option segment:flat and option offset:flat didn't check current cpu;
+      see option1.asm.
+   -  option segment:flat will now set the offset size and flat as default
+      segment attributes; see optseg1.asm.
+   -  option offset:flat will now prefer fixups with FLAT frame; see
+      optofs1.asm & optofs2.asm.
 
    Other changes:
    -  emit a warning if, due to a design weakness of CodeView v4 in COFF,
