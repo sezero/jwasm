@@ -470,9 +470,11 @@ ret_code GrpDir( int i, struct asm_tok tokenarray[] )
             } else if( seg->sym.state != SYM_SEG ) {
                 DebugMsg1(("GrpDir(%s): symbol >%s< not a segment\n", grp->sym.name, name ));
                 return( EmitErr( SEGMENT_EXPECTED, name ) );
+            } else if( seg->e.seginfo->group == &ModuleInfo.g.flat_grp->sym ) {
+                seg->e.seginfo->group = NULL; /* v2.22: clear the group field (containing FLAT) so it will be set below */
             } else if( seg->e.seginfo->group != NULL &&
                       /* v2.09: allow segments in FLAT magic group be moved to a "real" group */
-                      seg->e.seginfo->group != &ModuleInfo.g.flat_grp->sym &&
+                      //seg->e.seginfo->group != &ModuleInfo.g.flat_grp->sym &&
                       seg->e.seginfo->group != &grp->sym ) {
                 /* segment is in another group */
                 DebugMsg(("GrpDir(%s): segment >%s< is in group >%s< already\n", grp->sym.name, name, seg->e.seginfo->group->name));
@@ -490,10 +492,13 @@ ret_code GrpDir( int i, struct asm_tok tokenarray[] )
 #endif
             /* the first segment will define the group's word size */
             /* v2.14: set the group's word size until it's != USE_EMPTY */
+            /* v2.22: ignore "not yet defined" segments; vxdsmpl.asm */
             //if( grp->e.grpinfo->seglist == NULL ) {
             if( grp->sym.Ofssize == USE_EMPTY ) {
                 grp->sym.Ofssize = seg->e.seginfo->Ofssize;
-            } else if ( grp->sym.Ofssize != seg->e.seginfo->Ofssize ) {
+            //} else if ( grp->sym.Ofssize != seg->e.seginfo->Ofssize ) { /* v2.22 */
+            } else if ( grp->sym.Ofssize != seg->e.seginfo->Ofssize && seg->e.seginfo->Ofssize != USE_EMPTY ) {
+                DebugMsg1(("GrpDir(%s): Ofssize grp/seg=%d/%d\n", grp->sym.name, grp->sym.Ofssize, seg->e.seginfo->Ofssize ));
                 return( EmitErr( GROUP_SEGMENT_SIZE_CONFLICT, grp->sym.name, seg->sym.name ) );
             }
         } else {

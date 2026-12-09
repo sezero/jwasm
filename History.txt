@@ -3,11 +3,16 @@
 
    __.__.____, v2.22:
 
+   Bugfixes:
+   -  error 'Group/Segment offset size conflict' was emitted if memory model
+      was flat and a "not yet defined" segment was added to a group; see
+      vxdsmpl.asm.
+
    Other changes:
    -  emit a warning if, due to a design weakness of CodeView v4 in COFF,
       more than 65535 line number items are to be stored for a section.
-   -  OPTION OLDMACROS: handling of doubled substitution operator '&&'
-      implemented.
+   -  OPTION OLDMACROS: "old" handling of substitution operator '&'
+      implemented; see oldmac01.asm, oldmac02.asm.
 
    08.11.2026, v2.21:
 

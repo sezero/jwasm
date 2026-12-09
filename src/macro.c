@@ -151,7 +151,9 @@ static char * replace_parm( const char *line, char *start, int len, struct mname
                 start--;
             if (*rest == '&')
                 rest++;
-#if 1 /* v2.22: handle '&' if OPTION OLDMACROS is set */
+#if 0 /* v2.22: handle '&' if OPTION OLDMACROS is set; this was the first approach,
+       *        but doesn't fix the substitution-issue completely.
+       */
             if ( ModuleInfo.oldmacros ) {
                 if ( start != line && *(start-1) == '&' )
                     start--;
@@ -222,7 +224,7 @@ static int store_placeholders( char *line, struct mname_list *mnames )
                     params++;
                     p = tmp;
                 }
-#if 1 /* v2.22: handle '&' if OPTION OLDMACROS is set */
+#if 1 /* v2.22: handle '&' if OPTION OLDMACROS is set; this is the second, better approach. */
                 else if ( ModuleInfo.oldmacros ) {
                     if ( start != line && *(start-1) == '&' ) {
                         strcpy( start-1, start );
