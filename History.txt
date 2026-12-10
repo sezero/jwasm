@@ -13,6 +13,8 @@
       segment attributes; see optseg1.asm.
    -  option offset:flat will now prefer fixups with FLAT frame; see
       optofs1.asm & optofs2.asm.
+   -  branch instructions to a label defined later but with an offset < $
+      (using ORG) created invalid code; see branch1.asm.
 
    Other changes:
    -  emit a warning if, due to a design weakness of CodeView v4 in COFF,

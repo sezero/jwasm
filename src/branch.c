@@ -214,11 +214,13 @@ ret_code process_branch( struct code_info *CodeInfo, unsigned CurrOpnd, const st
         /* v2.04: if the symbol is internal, but wasn't met yet
          * in this pass and its offset is < $, don't use current offset
          */
+#if 0 /* v2.22: see branch1.asm */
         if ( state == SYM_INTERNAL &&
             sym->asmpass != ( Parse_Pass & 0xFF) &&
             sym->offset < addr )
             ;
         else
+#endif
             addr = sym->offset; /* v2.02: init addr, so sym->offset isn't changed */
         symseg = GetSegm( sym );
         if( symseg == NULL || ( CurrSeg != symseg ) ) {

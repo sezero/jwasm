@@ -182,9 +182,6 @@ void SetFixupFrame( const struct asym *sym, char ign_grp )
 #endif
                 if( ign_grp == FALSE && ( grp = (struct dsym *)GetGroup( sym ) ) ) {
                     Frame_Type = FRAME_GRP;
-                    /* v2.22: fixed: ignore segment's group if offset type FLAT;
-                     *        was a problem for old VxD code; see ???.asm.
-                     */
                     Frame_Datum = grp->e.grpinfo->grp_idx;
                 } else {
                     Frame_Type = FRAME_SEG;
